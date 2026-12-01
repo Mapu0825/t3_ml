@@ -1,3 +1,4 @@
+import os
 from datetime import datetime
 from pathlib import Path
 from fastapi.middleware.cors import CORSMiddleware
@@ -42,7 +43,7 @@ def list_predictions():
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://127.0.0.1:8001", "http://localhost:8001"],
+    allow_origins=["http://127.0.0.1:8001", "http://localhost:8001", *[o for o in os.environ.get("FRONTEND_URL", "").split(",") if o]],
     allow_methods=["*"],
     allow_headers=["*"],
 )
