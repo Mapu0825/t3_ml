@@ -144,7 +144,7 @@
     const history = document.getElementById("history");
 
     // URL de la API en FastAPI (el frontend corre en Django en otro puerto)
-    const API = "http://127.0.0.1:8000";
+    const API = "{{ api_url }}";
 
     const cop = new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 });
     const num = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 2 });
