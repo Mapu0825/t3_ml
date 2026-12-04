@@ -11,10 +11,12 @@ Repositorio académico donde reúno distintos proyectos de **Machine Learning**,
 
 | Servicio | Tecnología | URL |
 |---|---|---|
-| 🏠 Frontend del Tasador | Django | https://t3ml-production-427f7cfb.up.railway.app/ |
-| ⚙️ Backend (API) | FastAPI | https://dependable-magic-production-7e0a3f39.up.railway.app/ |
+| 🏠 Frontend del Tasador | Django (Railway) | https://t3ml-production-427f7cfb.up.railway.app/ |
+| ⚙️ Backend (API) | FastAPI (Railway) | https://dependable-magic-production-7e0a3f39.up.railway.app/ |
+| 👁️ Visión por Computador | Vercel | https://t3-ml-iota.vercel.app/ |
+| 🌳 Predicción de enfermedad (Random Forest) | Streamlit | https://mapu0825-t3--ml-modelsrandom-forest3-predecir-enfermedad-crujc5.streamlit.app/ |
 
-☁️ Ambos servicios están desplegados en **Railway**, cada uno como un servicio separado apuntando a su propia carpeta del repositorio (Root Directory).
+☁️ El frontend y el backend del tasador están desplegados en **Railway**, cada uno como un servicio separado apuntando a su propia carpeta del repositorio (Root Directory). El proyecto de visión por computador está desplegado en **Vercel** y la app de Random Forest en **Streamlit Community Cloud**.
 
 > 💡 La documentación interactiva de la API (Swagger) está en: `https://dependable-magic-production-7e0a3f39.up.railway.app/docs`
 
@@ -114,11 +116,17 @@ python bot.py
 
 Detección de rostros con **OpenCV** en un notebook (`main.ipynb`), usando el clasificador `haarcascade_frontalface_default.xml` sobre la imagen `faces.webp`.
 
+🌐 **Despliegue:** https://t3-ml-iota.vercel.app/
+
 ---
 
 ## 🌳 4. Random Forest
 
 Carpeta con el modelo de **Random Forest** del proyecto (`ml_models/random_forest`).
+
+- 🐍 App de Streamlit: `3.Predecir_enfermedad.py`
+
+🌐 **Despliegue:** https://mapu0825-t3--ml-modelsrandom-forest3-predecir-enfermedad-crujc5.streamlit.app/
 
 ---
 
@@ -129,11 +137,11 @@ Carpeta con el modelo de **Random Forest** del proyecto (`ml_models/random_fores
 | 🐍 Lenguaje | Python 3.14 |
 | 🧠 Machine Learning | scikit-learn, joblib |
 | ⚙️ API | FastAPI, Uvicorn |
-| 🖥️ Web | Django, gunicorn |
+| 🖥️ Web | Django, gunicorn, Streamlit |
 | 👁️ Visión | OpenCV |
 | 🤖 Bot | Telegram |
 | 🐳 Contenedores | Docker |
-| ☁️ Despliegue | Railway |
+| ☁️ Despliegue | Railway, Vercel, Streamlit Community Cloud |
 | 🧰 Herramientas | VS Code, Git, GitHub, entorno virtual `.venv` |
 
 ---
