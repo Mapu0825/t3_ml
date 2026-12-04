@@ -2,6 +2,9 @@ import base64
 from pathlib import Path
 
 import cv2
+print("CV2 VERSION:", getattr(cv2, "__version__", "SIN VERSION"))
+print("CV2 PATH:", getattr(cv2, "__file__", "SIN RUTA"))
+print("TIENE CASCADE:", hasattr(cv2, "CascadeClassifier"))
 import numpy as np
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
@@ -10,7 +13,10 @@ app = FastAPI(title="Detector de rostros")
 
 # El modelo XML va junto a este archivo, dentro de api/
 CASCADE_PATH = Path(__file__).parent / "haarcascade_frontalface_alt.xml"
-face_cascade = cv2.CascadeClassifier(str(CASCADE_PATH))
+face_cascade = None
+
+if hasattr(cv2, "CascadeClassifier"):
+    face_cascade = cv2.CascadeClassifier(str(CASCADE_PATH))
 
 
 class ImagenIn(BaseModel):
@@ -28,13 +34,19 @@ def detect_faces(img_bgr):
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "modelo_cargado": not face_cascade.empty()}
+    return {
+        "status": "ok",
+        "opencv_version": getattr(cv2, "__version__", "desconocida"),
+        "opencv_path": getattr(cv2, "__file__", "desconocido"),
+        "cascade_available": hasattr(cv2, "CascadeClassifier"),
+        "modelo_cargado": face_cascade is not None and not face_cascade.empty()
+    }
 
 
 @app.post("/api/detect")
 def detect(data: ImagenIn):
-    if face_cascade.empty():
-        raise HTTPException(status_code=500, detail="No se pudo cargar el modelo XML")
+    if face_cascade is None or face_cascade.empty():
+        raise HTTPException(status_code=500, detail="No se pudo cargar OpenCV o el modelo XML")
     try:
         b64 = data.image.split(",", 1)[-1]
         raw = np.frombuffer(base64.b64decode(b64), dtype=np.uint8)
