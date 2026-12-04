@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Detector de rostros</title>
+<style>
+  :root { --bg:#f5f6fa; --card:#fff; --text:#1d2433; --muted:#667085; --brand:#3b5bdb; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#12141a; --card:#1c2029; --text:#e8ebf2; --muted:#9aa3b5; --brand:#7c93ff; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,sans-serif; background:var(--bg); color:var(--text); }
+  main { max-width:760px; margin:0 auto; padding:24px 16px 48px; }
+  h1 { font-size:1.6rem; margin:0 0 4px; }
+  p.sub { margin:0 0 20px; color:var(--muted); }
+  .card { background:var(--card); border-radius:14px; padding:16px; margin-bottom:16px;
+          box-shadow:0 1px 4px rgba(0,0,0,.08); }
+  .stage { position:relative; width:100%; background:#000; border-radius:10px; overflow:hidden; }
+  .stage video, .stage img, .stage canvas.overlay { display:block; width:100%; height:auto; }
+  .stage canvas.overlay { position:absolute; inset:0; height:100%; pointer-events:none; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; align-items:center; }
+  button, label.btn { background:var(--brand); color:#fff; border:0; border-radius:8px; padding:10px 16px;
+          font-size:.95rem; cursor:pointer; }
+  button.secondary { background:transparent; color:var(--brand); border:1px solid var(--brand); }
+  button:disabled { opacity:.5; cursor:default; }
+  #status { color:var(--muted); font-size:.95rem; }
+  #fileInput { display:none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>👁️ Detector de rostros</h1>
+  <p class="sub">Visión artificial con OpenCV (Haar Cascade) desplegado en Vercel.</p>
+
+  <section class="card">
+    <h2 style="margin-top:0;font-size:1.1rem">Imagen</h2>
+    <div class="stage"><img id="photo" src="faces.webp" alt="Imagen de ejemplo"><canvas class="overlay" id="photoOverlay"></canvas></div>
+    <div class="row">
+      <button id="btnPhoto">Detectar rostros</button>
+      <label class="btn secondary" for="fileInput">Subir otra imagen</label>
+      <input type="file" id="fileInput" accept="image/*">
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 style="margin-top:0;font-size:1.1rem">Cámara en tiempo real</h2>
+    <div class="stage"><video id="video" autoplay playsinline muted></video><canvas class="overlay" id="videoOverlay"></canvas></div>
+    <div class="row">
+      <button id="btnCam">Encender cámara</button>
+      <button id="btnStop" class="secondary" disabled>Detener</button>
+    </div>
+  </section>
+
+  <p id="status">Listo.</p>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const statusEl = $("status");
+const MAX_W = 640; // se reduce la imagen antes de enviarla (límite de tamaño de Vercel)
+
+async function detect(source, sw, sh) {
+  const scale = Math.min(1, MAX_W / sw);
+  const c = document.createElement("canvas");
+  c.width = Math.round(sw * scale); c.height = Math.round(sh * scale);
+  c.getContext("2d").drawImage(source, 0, 0, c.width, c.height);
+  const res = await fetch("/api/detect", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ image: c.toDataURL("image/jpeg", 0.85) })
+  });
+  if (!res.ok) throw new Error((await res.json()).detail || res.status);
+  return res.json(); // coordenadas relativas al tamaño reducido (width/height)
+}
+
+function draw(overlay, data) {
+  overlay.width = data.width; overlay.height = data.height;
+  const ctx = overlay.getContext("2d");
+  ctx.clearRect(0, 0, overlay.width, overlay.height);
+  ctx.strokeStyle = "#ff3b3b"; ctx.lineWidth = Math.max(2, data.width / 200);
+  data.faces.forEach(([x, y, w, h]) => ctx.strokeRect(x, y, w, h));
+}
+
+// ---- Imagen ----
+const photo = $("photo");
+async function detectPhoto() {
+  $("btnPhoto").disabled = true; statusEl.textContent = "Detectando…";
+  try {
+    const data = await detect(photo, photo.naturalWidth, photo.naturalHeight);
+    draw($("photoOverlay"), data);
+    statusEl.textContent = `Rostros encontrados: ${data.count}`;
+  } catch (e) { statusEl.textContent = "Error: " + e.message; }
+  $("btnPhoto").disabled = false;
+}
+$("btnPhoto").onclick = detectPhoto;
+$("fileInput").onchange = (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  photo.onload = () => { $("photoOverlay").getContext("2d").clearRect(0,0,9999,9999); detectPhoto(); };
+  photo.src = URL.createObjectURL(f);
+};
+
+// ---- Cámara ----
+let stream = null, running = false;
+async function loop() {
+  const v = $("video");
+  while (running) {
+    try {
+      if (v.videoWidth) draw($("videoOverlay"), await detect(v, v.videoWidth, v.videoHeight));
+    } catch (e) { statusEl.textContent = "Error: " + e.message; }
+    await new Promise(r => setTimeout(r, 300));
+  }
+}
+$("btnCam").onclick = async () => {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: true });
+    $("video").srcObject = stream; running = true;
+    $("btnCam").disabled = true; $("btnStop").disabled = false;
+    statusEl.textContent = "Cámara encendida."; loop();
+  } catch (e) { statusEl.textContent = "No se pudo acceder a la cámara: " + e.message; }
+};
+$("btnStop").onclick = () => {
+  running = false; if (stream) stream.getTracks().forEach(t => t.stop());
+  $("video").srcObject = null;
+  $("videoOverlay").getContext("2d").clearRect(0,0,9999,9999);
+  $("btnCam").disabled = false; $("btnStop").disabled = true; statusEl.textContent = "Cámara detenida.";
+};
+</script>
+</body>
+</html>
