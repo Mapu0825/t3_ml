@@ -1,4 +1,4 @@
 
 fastapi
-opencv-contrib-python==5.1.0.95
+opencv-contrib-python-headless==5.1.0.95
 numpy
